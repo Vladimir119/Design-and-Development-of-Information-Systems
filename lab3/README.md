@@ -1,10 +1,10 @@
-# Лаба 4
+# Лаба 3
 
 Три контейнера в одной сети: master, nginx и app. Master подключается
 к серверам по SSH и запускает Ansible. В образе серверов только Debian,
 SSH и Python для Ansible; Nginx и приложение устанавливает плейбук.
 
-Нужны Docker и Docker Compose. Команды выполнять из `lab4`.
+Нужны Docker и Docker Compose. Команды выполнять из `lab3`.
 
 ## Запуск
 

@@ -8,7 +8,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/health":
             self.reply(200, {"status": "ok"})
         elif self.path == "/":
-            self.reply(200, {"message": os.getenv("APP_MESSAGE", "Lab 4")})
+            self.reply(200, {"message": os.getenv("APP_MESSAGE", "Lab 3")})
         else:
             self.reply(404, {"error": "not found"})
 

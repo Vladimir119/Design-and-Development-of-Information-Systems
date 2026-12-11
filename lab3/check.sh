@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
-export COMPOSE_PROJECT_NAME=lab4-check
+export COMPOSE_PROJECT_NAME=lab3-check
 mkdir -p screenshots
 trap 'docker compose logs --tail=30; docker compose down -v' EXIT
 docker compose up -d --build --wait --wait-timeout 120
@@ -12,7 +12,7 @@ docker compose exec -T master ansible-playbook playbook.yml | tee screenshots/de
 docker compose exec -T master ansible-playbook playbook.yml | tee screenshots/repeat.txt
 test "$(grep -Ec '^app +:.*changed=0.*unreachable=0.*failed=0|^nginx +:.*changed=0.*unreachable=0.*failed=0' screenshots/repeat.txt)" = 2
 curl -fsS localhost:8080/health | python3 -c 'import sys,json; assert json.load(sys.stdin)["status"] == "ok"'
-curl -fsS localhost:8080/ | python3 -c 'import sys,json; assert json.load(sys.stdin)["message"] == "Lab 4"'
+curl -fsS localhost:8080/ | python3 -c 'import sys,json; assert json.load(sys.stdin)["message"] == "Lab 3"'
 docker compose exec -T master ansible-playbook playbook.yml -e app_message=Updated
 curl -fsS localhost:8080/ | python3 -c 'import sys,json; assert json.load(sys.stdin)["message"] == "Updated"'
 docker compose exec -T master ansible-playbook playbook.yml
@@ -46,7 +46,7 @@ python3 - <<'PY'
 from pathlib import Path
 from html import escape
 text = Path('screenshots/check.txt').read_text()
-Path('screenshots/check.html').write_text('<meta charset="utf-8"><title>Лаба 4</title><h1>Лаба 4 — проверка в Ubuntu</h1><pre style="font-size:16px;white-space:pre-wrap">' + escape(text) + '</pre>')
+Path('screenshots/check.html').write_text('<meta charset="utf-8"><title>Лаба 3</title><h1>Лаба 3 — проверка в Ubuntu</h1><pre style="font-size:16px;white-space:pre-wrap">' + escape(text) + '</pre>')
 PY
 google-chrome --headless --no-sandbox --disable-gpu --hide-scrollbars --window-size=1600,1000 --screenshot="$PWD/screenshots/status.png" "file://$PWD/screenshots/check.html"
 google-chrome --headless --no-sandbox --disable-gpu --window-size=1000,600 --screenshot="$PWD/screenshots/health.png" http://localhost:8080/health
