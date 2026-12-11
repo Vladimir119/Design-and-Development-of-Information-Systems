@@ -1,0 +1,29 @@
+services:
+  jenkins:
+    build:
+      context: .
+      dockerfile: docker/jenkins.Dockerfile
+    ports: ['127.0.0.1:8080:8080']
+    volumes: [jenkins_data:/var/jenkins_home]
+    environment:
+      JAVA_OPTS: -Xmx768m
+    networks: [lab]
+  nexus:
+    image: sonatype/nexus3:3.85.0
+    ports: ['127.0.0.1:8081:8081']
+    volumes: [nexus_data:/nexus-data]
+    environment:
+      INSTALL4J_ADD_VM_PARAMS: -Xms512m -Xmx1024m -XX:MaxDirectMemorySize=512m
+    networks: [lab]
+  target:
+    build:
+      context: .
+      dockerfile: docker/target.Dockerfile
+    volumes: ['./keys/public:/public:ro']
+    ports: ['127.0.0.1:8082:8080']
+    networks: [lab]
+networks:
+  lab:
+volumes:
+  jenkins_data:
+  nexus_data:

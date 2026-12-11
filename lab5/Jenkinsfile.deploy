@@ -1,0 +1,25 @@
+pipeline {
+    agent any
+    options { disableConcurrentBuilds() }
+    parameters { string(name: 'VERSION', defaultValue: '', description: 'Номер успешной сборки') }
+    environment { NEXUS_URL = 'http://nexus:8081' }
+    stages {
+        stage('Checkout') { steps { checkout scm } }
+        stage('Download') {
+            steps {
+                script { if (!(params.VERSION ==~ /[0-9]+/)) { error('Нужен номер сборки') } }
+                withCredentials([usernamePassword(credentialsId: 'nexus_cred', usernameVariable: 'NX_USER', passwordVariable: 'NX_PASS')]) {
+                    sh '''mkdir -p lab5/dist
+                    curl --fail --user "$NX_USER:$NX_PASS" "$NEXUS_URL/repository/lab5/$VERSION/app.tar.gz" -o lab5/dist/app.tar.gz'''
+                }
+            }
+        }
+        stage('Ansible') {
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: 'deploy_key', keyFileVariable: 'SSH_KEY')]) {
+                    dir('lab5') { sh 'ansible-playbook -i deploy/inventory.ini deploy/playbook.yml --private-key "$SSH_KEY"' }
+                }
+            }
+        }
+    }
+}

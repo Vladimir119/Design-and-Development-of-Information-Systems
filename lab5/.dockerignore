@@ -1,0 +1,6 @@
+.env
+keys
+.venv
+dist
+__pycache__
+allure-results
