@@ -30,3 +30,8 @@ curl localhost:8080/
 `kind delete cluster --name lab4`.
 При изменении исходников повторить deploy.sh. Смена пароля Secret сама по себе
 не меняет пароль в существующей БД.
+
+Проверено в [GitHub Actions](https://github.com/Vladimir119/Design-and-Development-of-Information-Systems/actions/runs/48742601686). Скриншот статуса показывает вывод команд на runner, health — ответ приложения в браузере.
+
+![Статус](screenshots/status.png)
+![Health](screenshots/health.png)
