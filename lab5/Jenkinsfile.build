@@ -1,0 +1,41 @@
+pipeline {
+    agent any
+    options { disableConcurrentBuilds(); skipStagesAfterUnstable() }
+    environment {
+        NEXUS_URL = 'http://nexus:8081'
+    }
+    stages {
+        stage('Checkout') { steps { checkout scm } }
+        stage('Build') {
+            steps {
+                dir('lab5') {
+                    sh 'python3 -m venv .venv && .venv/bin/pip install -r requirements-test.txt'
+                    sh 'python3 -m compileall -q app && mkdir -p dist && tar --exclude=__pycache__ -czf dist/app.tar.gz -C app .'
+                }
+            }
+        }
+        stage('Analysis') {
+            steps { dir('lab5') { sh '.venv/bin/ruff check app tests' } }
+        }
+        stage('Tests') {
+            steps { dir('lab5') { sh '.venv/bin/pytest tests --junitxml=junit.xml --alluredir=allure-results' } }
+        }
+        stage('Nexus') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'nexus_cred', usernameVariable: 'NX_USER', passwordVariable: 'NX_PASS')]) {
+                    sh '''curl --fail --user "$NX_USER:$NX_PASS" --upload-file lab5/dist/app.tar.gz "$NEXUS_URL/repository/lab5/$BUILD_NUMBER/app.tar.gz"'''
+                }
+            }
+        }
+        stage('Deploy') {
+            steps { build job: 'lab5-deploy', parameters: [string(name: 'VERSION', value: env.BUILD_NUMBER)], wait: true }
+        }
+    }
+    post {
+        always {
+            junit testResults: 'lab5/junit.xml', allowEmptyResults: true
+            allure results: [[path: 'lab5/allure-results']]
+            archiveArtifacts artifacts: 'lab5/dist/*', allowEmptyArchive: true
+        }
+    }
+}

@@ -1,0 +1,58 @@
+- name: Деплой приложения
+  hosts: application
+  tasks:
+    - name: Проверить ОС
+      ansible.builtin.assert:
+        that: ansible_facts['os_family'] == 'Debian'
+    - name: Установить зависимости
+      ansible.builtin.apt:
+        name: [python3, supervisor]
+        update_cache: true
+        cache_valid_time: 3600
+    - name: Создать пользователя
+      ansible.builtin.user:
+        name: labapp
+        system: true
+        create_home: false
+    - name: Создать каталог
+      ansible.builtin.file:
+        path: /opt/lab5
+        state: directory
+        mode: '0755'
+    - name: Распаковать сборку из Nexus
+      ansible.builtin.unarchive:
+        src: ../dist/app.tar.gz
+        dest: /opt/lab5
+        mode: '0755'
+      notify: Restart app
+    - name: Настроить процесс
+      ansible.builtin.copy:
+        dest: /etc/supervisor/conf.d/lab5.conf
+        mode: '0644'
+        content: |
+          [program:lab5]
+          command=/opt/lab5/start.sh
+          user=labapp
+          autostart=true
+          autorestart=true
+      notify: Restart app
+    - name: Запустить Supervisor
+      ansible.builtin.sysvinit:
+        name: supervisor
+        state: started
+    - ansible.builtin.meta: flush_handlers
+    - name: Проверить приложение
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/health
+      register: health
+      retries: 10
+      delay: 1
+      until: health.status == 200
+  handlers:
+    - name: Restart app
+      ansible.builtin.shell: |
+        set -e
+        supervisorctl reread
+        supervisorctl update
+        supervisorctl restart lab5
+      changed_when: true

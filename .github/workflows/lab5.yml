@@ -1,0 +1,25 @@
+name: Lab 5
+on:
+  push:
+    branches: [lab5]
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install -r lab5/requirements-test.txt ansible-core==2.19.3
+          ruff check lab5/app lab5/tests
+          pytest lab5/tests --junitxml=lab5/junit.xml --alluredir=lab5/allure-results
+          ansible-playbook -i lab5/deploy/inventory.ini lab5/deploy/playbook.yml --syntax-check
+          docker compose -f lab5/docker-compose.yml config --quiet
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab5-tests
+          path: |
+            lab5/junit.xml
+            lab5/allure-results/
